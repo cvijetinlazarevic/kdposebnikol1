@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ekspertski Kolokvijum I: Posebni deo KZ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border: #cbd5e1;
+            --correct-bg: #dcfce7;
+            --correct-border: #22c55e;
+            --incorrect-bg: #fee2e2;
+            --incorrect-border: #ef4444;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .exam-app {
+            background: var(--card-bg);
+            width: 100%;
+            max-width: 900px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 40px;
+            border: 1px solid var(--border);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .header h1 { margin: 0; font-size: 1.5rem; color: var(--primary); font-weight: 800; text-transform: uppercase; }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid var(--border);
+            background: #fff;
+            color: var(--text-main);
+        }
+
+        .btn:hover:not(:disabled) { background: #f1f5f9; border-color: #94a3b8; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; background: #f8fafc; }
+        
+        .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .btn.primary:hover:not(:disabled) { background: var(--primary-hover); }
+        
+        .btn.danger { background: #fef2f2; color: #ef4444; border-color: #fca5a5; }
+        .btn.danger:hover { background: #fee2e2; }
+
+        .progress-container { display: flex; justify-content: space-between; font-size: 0.9rem; color: var(--text-muted); font-weight: 600; margin-bottom: 10px; }
+        .progress-bar { height: 6px; background: #e2e8f0; border-radius: 3px; margin-bottom: 30px; overflow: hidden; }
+        #progress-fill { height: 100%; background: var(--primary); width: 0%; transition: width 0.3s ease; }
+
+        .category-badge {
+            background: #eff6ff; color: var(--primary); padding: 6px 12px; border-radius: 4px;
+            font-size: 0.8rem; font-weight: 700; display: inline-block; margin-bottom: 15px; border: 1px solid #bfdbfe; text-transform: uppercase;
+        }
+
+        .question-text { font-size: 1.3rem; font-weight: 700; line-height: 1.5; margin-bottom: 30px; }
+
+        .options-grid { display: flex; flex-direction: column; gap: 12px; }
+
+        .option {
+            padding: 16px 20px; border: 2px solid var(--border); border-radius: 8px; cursor: pointer;
+            transition: 0.2s; font-weight: 500; background: #fff; font-size: 1.05rem;
+        }
+
+        .option:not(.locked):hover { border-color: var(--primary); background: #f8fafc; }
+        .option.locked { cursor: default; }
+        .option.correct { background: var(--correct-bg); border-color: var(--correct-border); color: #166534; }
+        .option.incorrect { background: var(--incorrect-bg); border-color: var(--incorrect-border); color: #991b1b; }
+
+        .rationale {
+            margin-top: 25px; padding: 20px; background: #fffbeb; border-left: 4px solid #f59e0b;
+            border-radius: 4px; font-size: 1rem; line-height: 1.5; color: #92400e; display: none;
+        }
+
+        .rationale strong { color: #b45309; text-transform: uppercase; font-size: 0.85rem; display: block; margin-bottom: 8px;}
+
+        .navigation { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); }
+
+        #result-screen { display: none; text-align: center; }
+        .score-display { font-size: 5rem; font-weight: 800; color: var(--primary); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div class="exam-app">
+    <div class="header">
+        <h1>KOLOKVIJUM I: ZAVRŠNI TEST</h1>
+        <button class="btn danger" onclick="resetExam()">Resetuj Test</button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="progress-container">
+            <span id="q-tracker">Pitanje 1/40</span>
+            <span id="score-tracker">Tačno: 0</span>
+        </div>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
+
+        <div id="category-label" class="category-badge">Kategorija</div>
+        <div id="question-text" class="question-text">Učitavanje...</div>
+        <div id="options-area" class="options-grid"></div>
+        <div id="rationale-area" class="rationale"></div>
+
+        <div class="navigation">
+            <button id="btn-prev" class="btn" onclick="navPrev()">Prethodno</button>
+            <button id="btn-next" class="btn primary" onclick="navNext()">Sledeće pitanje</button>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h2>ISPITNA ANALIZA KOMPLETIRANA</h2>
+        <div class="score-display" id="final-score">0/40</div>
+        <p id="final-feedback" style="font-size: 1.2rem; font-weight: 600; color: var(--text-muted); margin-bottom: 30px;"></p>
+        <button class="btn primary" onclick="resetExam()">Započni novu sesiju učenja</button>
+    </div>
+</div>
+
+<script>
+const db = [
+    // --- ŽIVOT I TELO ---
+    { c: "Život i telo (Praksa)", q: "Lice A u svađi udari lice B teškom drvenom letvom po kolenu. Dolazi do preloma zbog kog B ostaje trajno hrom, ali usled masivne embolije izazvane prelomom, B nakon tri dana premine. Lice A nije imalo umišljaj za smrt. Koje delo je učinjeno?", o: ["Ubistvo iz nehata.", "Teško ubistvo na svirep način.", "Teška telesna povreda kvalifikovana smrću (iz nehata).", "Učestvovanje u tuči sa smrtnim ishodom."], a: 2, r: "Ovo je krivično delo kvalifikovano težom posledicom. Učinilac ima umišljaj za osnovno delo (tešku povredu), ali nehat u odnosu na težu posledicu (smrt)." },
+    { c: "Život i telo (Teorija)", q: "Koji je ključni objektivni uslov da bi se lice kaznilo za 'Učestvovanje u tuči'?", o: ["Da su u tuči učestvovala najmanje tri lica.", "Da se upotrebi opasno oruđe.", "Da u toj tuči neko bude lišen života ili da mu bude nanesena teška telesna povreda.", "Da se tuča odvija na javnom mestu."], a: 2, r: "Radnja je puko učestvovanje (umišljaj), ali zakon propisuje objektivni uslov: kažnjava se samo ako tuča rezultira smrću ili TTP." },
+    { c: "Život i telo (Trik)", q: "Majka, u teškoj depresiji, tri meseca nakon porođaja usmrćuje svoje dete. Da li će se ovo kvalifikovati kao privilegovano 'Ubistvo deteta pri porođaju'?", o: ["Da, jer je izvršilac majka.", "Da, jer se nalazila u teškoj depresiji.", "Ne, jer delo mora biti izvršeno za vreme ili neposredno posle porođaja.", "Ne, majke uvek odgovaraju za teško ubistvo."], a: 2, r: "Privilegovani oblik se primenjuje ISKLJUČIVO za vreme ili neposredno nakon porođaja dok traje specifičan poremećaj. Nakon tri meseca to je obično ili teško ubistvo." },
+    { c: "Život i telo (Praksa)", q: "Na molbu svog prijatelja koji boluje od neizlečive bolesti, lice X mu ubrizgava smrtonosnu dozu morfijuma. Žrtva ima 17 godina. Da li je ovo 'Lišenje života iz samilosti'?", o: ["Da, postoji teška bolest i izričit zahtev.", "Da, ali sud izriče uslovnu osudu.", "Ne, jer ovo delo izričito zahteva da žrtva bude punoletna.", "Ne, ovo je ubistvo iz nehata."], a: 2, r: "Jedan od ključnih elemenata bića privilegovanog dela 'Lišenje života iz samilosti' jeste da žrtva mora biti punoletno lice. Pristanak maloletnika je pravno irelevantan." },
+    { c: "Život i telo (Teorija)", q: "Koja je razlika između ubistva izvršenog 'svesnim nehatom' i 'eventualnim umišljajem'?", o: ["Nema razlike, to je isto.", "Kod svesnog nehata učinilac predviđa smrt ali olako drži da neće nastupiti, dok kod eventualnog umišljaja pristaje na nastupanje smrti.", "Svesni nehat postoji samo u saobraćaju.", "Kod svesnog nehata lice nije uopšte svesno posledice."], a: 1, r: "Granica je 'pristanak'. Kod eventualnog umišljaja mu je 'svejedno', dok se kod svesnog nehata iskreno nada i oslanja na neku okolnost da se smrt neće desiti." },
+    { c: "Život i telo (Praksa)", q: "Lica A i B pljačkaju banku. A puca u čuvara kako bi B bezbedno izneo novac i pobegao. Koje krivično delo je ubistvo čuvara?", o: ["Osnovno ubistvo.", "Teško ubistvo (iz koristoljublja i radi prikrivanja/izvršenja drugog dela).", "Ubistvo na mah.", "Nehatno lišenje života."], a: 1, r: "Kada je ubistvo sredstvo da se omogući izvršenje drugog dela ili da se ono prikrije, radi se o teškom (kvalifikovanom) ubistvu." },
+    { c: "Život i telo (Teorija)", q: "Da li pristanak punoletne, potpuno zdrave žrtve na sopstveno ubistvo isključuje krivicu izvršioca?", o: ["Da, pristanak isključuje protivpravnost.", "Zavisi od motiva.", "Ne, pristanak na lišenje života je pravno apsolutno irelevantan i ne isključuje ubistvo.", "Da, ako je overen kod notara."], a: 2, r: "Život je neotuđivo pravo. Pristanak ne isključuje ubistvo (izuzetak je samo teška bolest kod ubistva iz samilosti)." },
+    { c: "Život i telo (Praksa)", q: "Tokom tuče, lice A udara lice B pesnicom u lice. B dobija modricu i naprslinu nosne kosti koja ne zahteva operaciju. Koje je to delo?", o: ["Teška telesna povreda.", "Učestvovanje u tuči.", "Laka telesna povreda.", "Pokušaj ubistva."], a: 2, r: "Povrede koje ne ugrožavaju život i ne ostavljaju trajne teške posledice kvalifikuju se kao lake telesne povrede." },
+    { c: "Život i telo (Teorija)", q: "Kada ubistvo deteta postaje 'Teško ubistvo' (a ne privilegovano pri porođaju)?", o: ["Uvek.", "Kada ga izvrši treće lice, ili majka mnogo vremena nakon porođaja.", "Samo ako se koristi oružje.", "Ako je dete rođeno van braka."], a: 1, r: "Usmrćenje deteta je po pravilu teško ubistvo. Privilegija važi samo za majku neposredno nakon porođaja." },
+    { c: "Život i telo (Trik)", q: "Lice A namerno puca u lice B, ali promaši. Metak rikošetira i ubija slučajnog prolaznika C. Za šta odgovara A u odnosu na lice C?", o: ["Za teško ubistvo.", "Za nehatno lišenje života lica C (uz pokušaj ubistva lica B).", "Samo za nošenje oružja.", "Ne odgovara, to je viša sila."], a: 1, r: "A ima direktan umišljaj prema B (pokušaj), ali prema C ima nehat (svesni ili nesvesni), jer nije želeo njegovu smrt." },
+
+    // --- SLOBODE I PRAVA ---
+    { c: "Slobode i prava (Teorija)", q: "Šta je ključni element koji 'Otmicu' razlikuje od 'Protivpravnog lišenja slobode'?", o: ["Dužina trajanja zatvaranja.", "Upotreba vatrenog oružja.", "Namera (uslov) da se od žrtve ili trećeg lica iznudi novac, radnja ili nečinjenje radi puštanja.", "Mesto izvršenja."], a: 2, r: "Otmica je složeno delo. Oduzimanje slobode kretanja bez iznude/ucene je samo Protivpravno lišenje slobode." },
+    { c: "Slobode i prava (Praksa)", q: "Komšija zgrabi prolaznika za kragnu i kaže: 'Ako sutra ne povučeš tužbu, zapaliću ti kuću'. Prolaznik povlači tužbu. Koje je ovo delo?", o: ["Ugrožavanje sigurnosti.", "Prinuda.", "Otmica.", "Nema krivičnog dela."], a: 1, r: "Prinuda je delo gde su sila i pretnja samo 'alat' da se slomi nečija volja i natjera na konkretno činjenje (povlačenje tužbe)." },
+    { c: "Slobode i prava (Trik)", q: "Nastavnik daje loše ocene dečaku isključivo zato što je romske nacionalnosti. Dečak pada godinu. Koje delo je u pitanju?", o: ["Zlostavljanje maloletnika.", "Ugrožavanje sigurnosti.", "Povreda ravnopravnosti.", "Samo disciplinski prekršaj."], a: 2, r: "Uskraćivanje prava isključivo na osnovu ličnog svojstva (nacija, vera, pol, rasa) predstavlja klasičan oblik Povrede ravnopravnosti." },
+    { c: "Slobode i prava (Teorija)", q: "Po čemu se 'Proganjanje' razlikuje od 'Ugrožavanja sigurnosti'?", o: ["Ugrožavanje zahteva oružje.", "Proganjanje zahteva upornost, kontinuitet i promenu životnih navika žrtve, dok je za ugrožavanje dovoljan jedan incident.", "Nema razlike.", "Proganjanje je samo na internetu."], a: 1, r: "Uporno ponavljanje radnji (praćenje, zvanje) koje žrtvi uništi mir i promeni navike čini biće Proganjanja." },
+    { c: "Slobode i prava (Praksa)", q: "Šef zatvara radnika u magacin na 5 sati da bi ga 'kaznio' zbog kašnjenja. Ne traži ništa od njega. Šta je počinio?", o: ["Otmicu.", "Protivpravno lišenje slobode.", "Prinudu.", "Uvredu."], a: 1, r: "Cilj je bio isključivo fizičko oduzimanje slobode kretanja bez ucenjivanja i uslovljavanja za puštanje." },
+    { c: "Slobode i prava (Trik)", q: "Lice A šalje poruku: 'Znam u koji vrtić ti ide ćerka. Slomiću joj noge ako se ne odseliš'. Da li je ovo Ugrožavanje sigurnosti lica A?", o: ["Ne, mora pretiti lično njemu.", "Da, ozbiljna pretnja napadom na telo žrtvi bliskog lica predstavlja Ugrožavanje sigurnosti.", "Ovo je isključivo Prinuda.", "Ne, to je samo prekršaj."], a: 1, r: "Zakon izričito navodi da pretnja upućena 'njemu bliskom licu' ostvaruje biće Ugrožavanja sigurnosti lica kojem se preti." },
+    { c: "Slobode i prava (Teorija)", q: "Da li je pretnja otkazom na poslu dovoljna za 'Ugrožavanje sigurnosti'?", o: ["Da.", "Ne, pretnja isključivo mora biti uperena na napad na ŽIVOT ili TELO.", "Zavisi od statusa firme.", "Da, ako je izgovorena glasno."], a: 1, r: "Zakon strogo propisuje da kod ovog dela pretnja mora biti usmerena na najvažnija dobra: život i telo. Pretnja otkazom može biti element Prinude ili Mobinga." },
+    { c: "Slobode i prava (Praksa)", q: "Dva lica sprečavaju čoveka da izađe iz sopstvenog stana tako što stoje ispred vrata i ne daju mu da prođe. Da li je to lišenje slobode?", o: ["Ne, on je u svojoj kući.", "Da, onemogućavanje slobode kretanja makar i telom (bez vezivanja) je Protivpravno lišenje slobode.", "Samo ako ga zaključaju spolja.", "To je narušavanje nepovredivosti stana."], a: 1, r: "Način sprečavanja kretanja je nebitan (može biti i nečinjenjem ili pukim preprečavanjem puta)." },
+    { c: "Slobode i prava (Teorija)", q: "Šta je zaštitni objekt kod 'Povrede ravnopravnosti'?", o: ["Fizička sloboda.", "Jednakost građana pred zakonom i zabrana diskriminacije.", "Državni poredak.", "Imovina."], a: 1, r: "Ovo delo je direktna pravna brana protiv svake vrste institucionalne ili sistemske diskriminacije u društvu." },
+    { c: "Slobode i prava (Trik)", q: "Ako službeno lice (npr. policajac bez naloga i osnova) zatvori građanina, koji je to oblik Protivpravnog lišenja slobode?", o: ["Osnovni oblik.", "Teži (kvalifikovani) oblik, jer je to učinilo službeno lice zloupotrebom položaja.", "Lakši oblik.", "Nema dela, policajac ima imunitet."], a: 1, r: "Zloupotreba moći i autoriteta od strane onih koji treba da štite zakon uvek predstavlja teži oblik ovog krivičnog dela." },
+
+    // --- POLNA SLOBODA ---
+    { c: "Polna sloboda (Teorija)", q: "Koja je glavna razlika između 'Silovanja' i 'Obljube nad nemoćnim licem'?", o: ["Silovanje zahteva upotrebu sile ili pretnje, a obljuba nad nemoćnim licem iskorišćavanje postojećeg stanja bespomoćnosti (bez sile).", "Razlika je samo u uzrastu žrtve.", "Silovanje se vrši nad ženama, a obljuba nad muškarcima.", "Silovanje je uvek u pokušaju."], a: 0, r: "Kod silovanja napadač lomi volju silom. Kod nemoćnog lica, volja ne postoji ili se ne može ispoljiti, pa napadač samo koristi tu pasivnost." },
+    { c: "Polna sloboda (Praksa)", q: "Profesor obara studentkinju na ispitu i govori joj da će proći samo ako spava sa njim. Nema nasilja. Koje delo vrši?", o: ["Silovanje.", "Obljuba sa detetom.", "Obljuba zloupotrebom položaja.", "Prinuda."], a: 2, r: "Zloupotreba odnosa podređenosti i autoriteta (ocenjivanje) kako bi se iznudio polni odnos, bez upotrebe fizičke sile, suština je ovog dela." },
+    { c: "Polna sloboda (Trik)", q: "Mladić (19 god) stupa u polni odnos sa devojčicom od 13 godina, uz njen pristanak i pristanak njenih roditelja. Krivično delo?", o: ["Vanbračna zajednica sa maloletnikom.", "Nema dela.", "Obljuba sa detetom.", "Posredovanje u prostituciji."], a: 2, r: "Deca ispod 14 godina nemaju pravni kapacitet za pristanak na polni odnos. Njihov pristanak, kao i stav roditelja, u krivičnom pravu ne znači apsolutno ništa." },
+    { c: "Polna sloboda (Teorija)", q: "Koja je funkcija krivičnog dela 'Nedozvoljene polne radnje'?", o: ["Da kazni prostituciju.", "Da 'pokrije' seksualne napade i dodirivanja koja su izvršena prinudno, ali nisu dovela do obljube (prodora).", "Da kazni gledanje pornografije.", "Da kazni maloletnike."], a: 1, r: "Ovo delo deluje kao 'sigurnosna mreža'. Ako se polni napad zaustavi na dodirima (bez obljube), učinilac se kažnjava za ovo delo." },
+    { c: "Polna sloboda (Praksa)", q: "Žena se onesvesti na žurci zbog previše alkohola. Njen poznanik to iskoristi i izvrši nad njom polni odnos. Šta je počinio?", o: ["Silovanje.", "Obljuba nad nemoćnim licem.", "Nedozvoljene polne radnje.", "Nema dela jer se sama napila."], a: 1, r: "Teška pijanost i nesvest su privremena stanja nemoći u kojima žrtva ne može da pruži otpor." },
+    { c: "Polna sloboda (Teorija)", q: "Kada nastupa najteži oblik 'Silovanja' za koji je zaprećena i doživotna robija?", o: ["Ako je delo vršilo više lica.", "Ako je korišćeno oružje.", "Ako usled silovanja nastupi smrt žrtve.", "Ako je snimano."], a: 2, r: "Smrt kao posledica krivičnog dela protiv polne slobode povlači najstrože zakonske sankcije." },
+    { c: "Polna sloboda (Praksa)", q: "Lice A nudi smeštaj devojci uz uslov da ona pruža seksualne usluge trećim licima, a on uzima procenat. Šta radi lice A?", o: ["Trgovina ljudima (uvek).", "Obljuba zloupotrebom položaja.", "Posredovanje u vršenju prostitucije.", "Silovanje."], a: 2, r: "Navođenje, organizovanje i posredovanje u pružanju seksualnih usluga za nagradu je biće ovog dela (štiti se javni moral od eksploatacije)." },
+    { c: "Polna sloboda (Trik)", q: "Ako napadač preti žrtvi da će objaviti njene kompromitujuće fotografije na internetu ukoliko ne pristane na polni odnos, da li je to silovanje?", o: ["Da, svaka pretnja je silovanje.", "Ne, za silovanje je neophodna pretnja napadom na ŽIVOT ili TELO; ovo bi bila 'Obljuba zloupotrebom položaja' ili Prinuda.", "Da, jer je pristanak iznuđen.", "Ne, to je samo Ucena."], a: 1, r: "Silovanje zahteva kvalifikovanu pretnju (smrt, teška povreda). Pretnja sramotom je rezervisana za lakša dela polne slobode (zloupotreba položaja) ili opštu prinudu." },
+    { c: "Polna sloboda (Teorija)", q: "Da li 'Obljuba sa detetom' poznaje privilegovani (lakši) oblik?", o: ["Ne, nikada.", "Da, ukoliko je razlika u godinama između učinioca i deteta mala ('Romeo i Julija' klauzula).", "Samo ako se naknadno venčaju.", "Samo ako su roditelji saglasni."], a: 1, r: "Zakon uvažava psihofizički razvoj adolescenata sličnog uzrasta, pa ostavlja sudijama mogućnost blažeg kažnjavanja." },
+    { c: "Polna sloboda (Praksa)", q: "Nakon što je silovana, žrtva zadobije i teške telesne povrede u vidu preloma. Kako se učinilac kažnjava?", o: ["Za dva odvojena dela (Silovanje i TTP).", "Za teži (kvalifikovani) oblik Silovanja (jer obuhvata i tešku telesnu povredu).", "Samo za TTP.", "Samo za osnovno silovanje."], a: 1, r: "Zakon predviđa poseban stav za silovanje iz kojeg je proizašla teška povreda, spajajući to u jedno teško krivično delo." },
+
+    // --- BRAK I PORODICA ---
+    { c: "Brak i porodica (Teorija)", q: "Šta je isključiva radnja izvršenja krivičnog dela 'Dvobračnost'?", o: ["Održavanje ljubavne afere.", "Formalno zaključenje novog braka pred matičarem dok raniji brak pravno postoji.", "Život sa dve vanbračne partnerke.", "Laganje o svom statusu na društvenim mrežama."], a: 1, r: "Štiti se institucija monogamnog braka. Bez formalnog sklapanja novog braka nema ni ovog dela." },
+    { c: "Brak i porodica (Praksa)", q: "Otac preti ćerki batinama i zaključava je u sobu kako bi je naterao da se uda za njegovog prijatelja koji im oprašta dugove. Koje delo vrši otac?", o: ["Prinuda.", "Otmica.", "Prinudno zaključenje braka.", "Nasilje u porodici."], a: 2, r: "Iako ima elemenata opšte prinude, specifičan cilj - primoravanje na brak - svrstava ovo u posebno i strožije delo protiv braka i porodice." },
+    { c: "Brak i porodica (Trik)", q: "Punoljetno lice živi u zajednici sa maloletnikom od 17 godina uz blagoslov roditelja. Posle godinu dana sud zvanično dozvoljava brak. Šta se dešava sa delom 'Vanbračna zajednica sa maloletnikom'?", o: ["Učinilac se ipak kažnjava za tih godinu dana.", "Učinilac se oslobađa kazne (dispenzacija briše delo).", "Kažnjavaju se samo roditelji.", "Postaje prekršaj."], a: 1, r: "Ovo je specifičan osnov oslobođenja. Sudska verifikacija zrelosti maloletnika i dozvola za brak retroaktivno saniraju učinjeno delo punoletnog lica." },
+    { c: "Brak i porodica (Teorija)", q: "Koja je razlika između 'Zapuštanja' i 'Zlostavljanja' maloletnika?", o: ["Zlostavljanje je samo fizičko.", "Zapuštanje je grubo pasivno zanemarivanje (nehranjivanje), dok je zlostavljanje aktivna tortura (fizička/psihička).", "Nema razlike.", "Zapuštanje vrši otac, zlostavljanje majka."], a: 1, r: "Jedno je teško nečinjenje (zapuštanje dužnosti staranja), drugo je surovo činjenje." },
+    { c: "Brak i porodica (Praksa)", q: "Muž dolazi pijan, ne udara ženu, ali lomi sve po kući, viče i maše nožem preteći da će ih sve pobiti. Koje je to delo?", o: ["Ugrožavanje sigurnosti.", "Oštećenje tuđe stvari.", "Nasilje u porodici (kvalifikovani oblik zbog opasnog oruđa - noža).", "Nasilničko ponašanje."], a: 2, r: "Pretnja i drsko ponašanje koje lomi porodični mir je nasilje u porodici. Držanje noža (opasno oruđe) automatski podiže kvalifikaciju i kaznu." },
+    { c: "Brak i porodica (Teorija)", q: "Koja lica, osim supružnika i krvnih srodnika, zakon izričito štiti od 'Nasilja u porodici'?", o: ["Samo usvojenu decu.", "Bivše supružnike, bivše vanbračne partnere i lica koja imaju zajedničko dete, bez obzira da li žive zajedno.", "Sve prijatelje porodice.", "Samo lica na istoj adresi."], a: 1, r: "Zakon je ekstenzivan upravo da bi sprečio osvetničko nasilje bivših partnera nakon raspada zajednice." },
+    { c: "Brak i porodica (Praksa)", q: "Majka ne plaća dosuđenu alimentaciju ocu koji stara o detetu punih godinu dana. Tvrdi da ne radi. Ima dva stana na svoje ime. Da li je kriva za 'Nedavanje izdržavanja'?", o: ["Ne, jer nema mesečna primanja.", "Da, jer poseduje imovinu čijom prodajom može ispuniti obavezu utvrđenu presudom.", "Ne, sud mora prvo da je zaposli.", "Da, ali odgovara prekršajno."], a: 1, r: "Sposobnost plaćanja ne ceni se samo kroz platu, već kroz celokupno imovinsko stanje i radnu sposobnost. Nezaposlenost ovde nije opravdanje." },
+    { c: "Brak i porodica (Trik)", q: "Otac izbegava alimentaciju, ali neposredno pred donošenje presude uplaćuje ceo zaostali iznos detetu. Šta sud po zakonu može da uradi?", o: ["Da ga pošalje u zatvor jer je platio prekasno.", "Da ga oslobodi od kazne (posebna zakonska povlastica).", "Da mu oduzme roditeljsko pravo.", "Da mu naloži plaćanje penala."], a: 1, r: "Zakon direktno motiviše dužnika da izmiri dug prema detetu, nudeći mu šansu da izbegne krivičnu sankciju." },
+    { c: "Brak i porodica (Teorija)", q: "Kada 'Zapuštanje i zlostavljanje' prelazi u svoj najteži (kvalifikovani) oblik iz stava 2?", o: ["Ako roditelj ode u inostranstvo.", "Ako roditelj/staratelj navodi maloletnika na rad koji ugrožava njegov razvoj ili na zabranjen rad (npr. prosjačenje).", "Ako je dete mlađe od 3 godine.", "Ako su roditelji razvedeni."], a: 1, r: "Ekonomska eksploatacija sopstvenog deteta, teranje na ulicu i prosjačenje smatra se najsurovijim oblikom ovog krivičnog dela." },
+    { c: "Brak i porodica (Praksa)", q: "Slobodna devojka se udaje za muškarca za kog vrlo dobro zna da je već zvanično oženjen. Da li devojka krivično odgovara za Dvobračnost?", o: ["Ne, odgovara samo onaj ko je već bio u braku.", "Da, zakon izričito predviđa kaznu za treće 'slobodno' lice ako svesno učestvuje u dvobračnosti.", "Samo ako se venčaju u opštini prve žene.", "Ne, to je njen slobodan izbor."], a: 1, r: "Zakon štiti monogamiju kažnjavajući i onoga ko aktivno i savesno omogućava drugom licu da prekrši taj institut." }
+];
+
+let currentIndex = 0;
+let score = 0;
+let userAnswers = new Array(db.length).fill(null);
+
+const uiScreen = document.getElementById('quiz-screen');
+const resScreen = document.getElementById('result-screen');
+const btnPrev = document.getElementById('btn-prev');
+const btnNext = document.getElementById('btn-next');
+const ratArea = document.getElementById('rationale-area');
+const optArea = document.getElementById('options-area');
+
+function renderQ() {
+    const q = db[currentIndex];
+    document.getElementById('q-tracker').innerText = `Pitanje ${currentIndex + 1} od ${db.length}`;
+    document.getElementById('score-tracker').innerText = `Tačno: ${score}`;
+    document.getElementById('category-label').innerText = q.c;
+    document.getElementById('question-text').innerText = q.q;
+
+    const pct = ((currentIndex + 1) / db.length) * 100;
+    document.getElementById('progress-fill').style.width = pct + "%";
+
+    optArea.innerHTML = "";
+    q.o.forEach((optText, index) => {
+        const div = document.createElement('div');
+        div.className = "option";
+        div.innerText = optText;
+        
+        if (userAnswers[currentIndex] !== null) {
+            div.classList.add('locked');
+            if (index === q.a) div.classList.add('correct');
+            if (index === userAnswers[currentIndex] && index !== q.a) div.classList.add('incorrect');
+        } else {
+            div.onclick = () => selectOpt(index);
+        }
+        optArea.appendChild(div);
+    });
+
+    if (userAnswers[currentIndex] !== null) {
+        ratArea.innerHTML = `<strong>Pravna analiza:</strong> ${q.r}`;
+        ratArea.style.display = "block";
+    } else {
+        ratArea.style.display = "none";
+    }
+
+    btnPrev.disabled = currentIndex === 0;
+    if (currentIndex === db.length - 1 && userAnswers[currentIndex] !== null) {
+        btnNext.innerText = "Završi Ispit";
+    } else {
+        btnNext.innerText = "Sledeće pitanje";
+    }
+}
+
+function selectOpt(idx) {
+    if (userAnswers[currentIndex] !== null) return;
+    userAnswers[currentIndex] = idx;
+    if (idx === db[currentIndex].a) score++;
+    renderQ();
+}
+
+function navNext() {
+    if (userAnswers[currentIndex] === null) {
+        alert("Morate izabrati odgovor pre prelaska na sledeće pitanje.");
+        return;
+    }
+    if (currentIndex < db.length - 1) {
+        currentIndex++;
+        renderQ();
+    } else {
+        finish();
+    }
+}
+
+function navPrev() {
+    if (currentIndex > 0) {
+        currentIndex--;
+        renderQ();
+    }
+}
+
+function resetExam() {
+    if(confirm("Obriši sav progres i započni novi test?")) {
+        currentIndex = 0;
+        score = 0;
+        userAnswers = new Array(db.length).fill(null);
+        
+        // Opciono: Otkrij/ukloni komentare ispod ako želiš mešanje pitanja pri resetu
+        // db.sort(() => Math.random() - 0.5); 
+
+        uiScreen.style.display = "block";
+        resScreen.style.display = "none";
+        renderQ();
+    }
+}
+
+function finish() {
+    uiScreen.style.display = "none";
+    resScreen.style.display = "block";
+    document.getElementById('final-score').innerText = `${score}/${db.length}`;
+    
+    const pct = (score / db.length) * 100;
+    const msg = document.getElementById('final-feedback');
+    
+    if (pct === 100) msg.innerText = "IZVANREDNO: Spremni ste za svaki oblik testiranja iz posebnog dela Krivičnog prava.";
+    else if (pct >= 80) msg.innerText = "ODLIČNO: Veoma visok nivo razumevanja pravnih instituta i njihove primene u praksi.";
+    else if (pct >= 50) msg.innerText = "ZADOVOLJAVAJUĆE: Imate bazu, ali morate obratiti pažnju na specifične razlike u biću krivičnih dela.";
+    else msg.innerText = "UPOZORENJE: Potrebno je vratiti se na osnove iz skripte. Pravni instituti se previše mešaju.";
+}
+
+renderQ();
+</script>
+
+</body>
+</html>
